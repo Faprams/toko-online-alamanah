@@ -1,0 +1,31 @@
+#TARGET => SEBELUM TAHUN BARU UDAH HARUS PAKE REACT.
+
+1.Destructuring Assignment {}, Dengan membungkus nama variabel menggunakan tanda kurung kurawal {} di sisi kiri, js secara otomatis akan "Membuka kotak" tersebut dan lsng mengambil variabel variabel yang namanya persis sama dengan isi didalam kotak tersebut:
+
+ex:
+const { nis, username, storeName} = req.body;
+
+2.Teknik Fallback, teknik pemograman di mana kita menyediakan nilai default (Pengganti) yang akan otomatis dipakai apabila data utama yang dicari ternyata kosong,tidak diisi, atau bernilai falsy (undefined, null, kosong).
+
+ex:
+stock : stock || 0,
+description: description || "",
+
+3.encodeURIComponent(p.name), fungsi bawaan js untuk mengubah spasi atau karakter khusus pada nama produk.
+
+ex: "Buku Tulis Sidu" => Buku%20Tulis%20Sidu
+
+4. ==== Perbedaan Filter dan map ====
+Filter, u/ menyaring data (memilih item mana saja yg boleh lolos based on certain condition.)
+
+map, mengubah bentuk data
+
+5.bcrypt.compare(password,user.password), use library bcrypt untuk mencocokan teks sandi yang mentah yang dikirim pengguna saat login dengan teks sandi terenkripsi (hashed password) yang tersimpan di memori saat registrasi dulu.
+
+6.jwt.sign(), u/ membungkus data penting such as (id and username) ke dalam sebuah token digital yang di enkripsi menggunakan secret key(JWT_SECRET).
+
+7.{expireIn: "1d"}, memastikan token tersebut memiliki masa kadaluwarsa selama 1 hari demi keamanan
+
+====================================
+=> jsonwebtoken, untuk membuat dan memverifikasi token
+=> dotenv, untuk mengamankan kunci rahasia token agar tak bocor di dalam code
