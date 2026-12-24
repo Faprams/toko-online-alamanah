@@ -45,14 +45,14 @@ const registerSeller = async (req, res) => {
             username,
             password: hashedPassword,
             storeName,
-            whatsappNumber, // <--- Sudah diperbaiki dari whatshappNumber
+            whatsappNumber, 
             isApproved: false // Status awal menunggu persetujuan dari admin
         };
 
         users.push(newSeller);
 
         return res.status(201).json({
-            status: "Success", // <--- Konsisten huruf besar
+            status: "Success", 
             message: "Registrasi Berhasil. Menunggu Persetujuan dari admin.",
             data: { id: newSeller.id, storeName: newSeller.storeName, isApproved: newSeller.isApproved }
         });
