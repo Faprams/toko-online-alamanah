@@ -2,7 +2,7 @@ const bcrypt = require("bcryptjs");
 const { registeredNIS, users, products } = require("../models/storeModel");
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = "rahasia_sekolah_al_amanah_123";
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // 1. Siswa Mendaftar sebagai Penjual (Wajib NIS Dan Nama Toko)
 const registerSeller = async (req, res) => {
