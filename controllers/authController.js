@@ -13,14 +13,14 @@ const login = async (req,res) => {
             });
         }
 
-        // Cari User berdasarkan username di array users
-        const user = users.find(u => u.username === username);
+        // Cari User berdasarkan username atau NIS langsung dari PostgreSQL
+        const user = await cariUserDiDatabase(username);
         if (!user) {
             return res.status(401).json({
-                status:"Failed",
-                message:"Username atau password salah!"
+                status: "Failed",
+                message: "Username atau password salah!"
             });
-        }
+}
 
         // Compare password yang dikirimkan dengan password yang terenkripsi di database
         const isPasswordValid = await bcrypt.compare(password, user.password);
@@ -34,7 +34,7 @@ const login = async (req,res) => {
         // Buat Token JWT yang berisi data ringkas user (Payload)
         // Token ini berlaku selama 1 hari (1d)
         const token = jwt.sign(
-            {id: user.id, username: user.username, storeName: user.storeName},
+            {id: user.id, username: user.username, storeName: user.store_name},
             JWT_SECRET,
             { expiresIn: "1d"}
         );

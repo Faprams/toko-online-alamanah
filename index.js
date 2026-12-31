@@ -12,16 +12,16 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(cors());
 
-// 1. Impor rute produk DAN rute autentikasi
+// => ini perbaikan mengimpor route product dan auth
 const authRoutes = require("./routes/authRoutes");
 const storeRoutes = require("./routes/storeRoutes"); 
 const adminStoreRoutes = require("./routes/adminStoreRoutes");
 
-// 2.Daftarkan rute dengan prefix /api untuk Auth & Toko Umum
+// terus mendaftarkan rute dengan prefix /api untuk Auth & Toko 
 app.use("/api", authRoutes); //EndPoint login jadi /api/login
 app.use("/api", storeRoutes); //EndPoint register-seller, addProduct.
 
-// 3.Daftarkan rute khusus Admin dengan Router Group Prefix
+// lalu mendaftarkan rute khusus Admin dengan Router Group Prefix
 app.use("/admin/store", adminStoreRoutes); //EndPoint menjadi: /admin/store/approve-sell/:sellerId
 
 
