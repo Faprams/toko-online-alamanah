@@ -29,3 +29,25 @@ map, mengubah bentuk data
 ====================================
 => jsonwebtoken, untuk membuat dan memverifikasi token
 => dotenv, untuk mengamankan kunci rahasia token agar tak bocor di dalam code
+
+======================= Async & Await =====================
+Berfungsi untuk menulis operasi async (Proses Ambil data dari API) dgn gaya code yang terlihat berurutan layaknya code, tanpa membekukan tampilan userinterface
+
+=> Async, Mengubah function menjadi function async dan membungkus hasilnya dalam Promise.
+=> Await, Menunggu hasil Promise (such as fetch() lalu .json()) sebelum lanjut ke baris berikutnya, sambil tetap memberi ruang bagi event loop.
+=> try catch, menangani error jaringan or parsing secara terpusat agar app ga langsung crash.
+
+
+ex:
+//1. kasih label 'async karena proses mengambil data butuh waktu'
+const ambilProfil = async () => {
+
+    //2. 'Await' tunggu sampai data selesai diambil oleh internet
+    const respon = await fetch(http://contoh.com)
+
+    //3. await: tunggu sampai datanya diubah ke format yang bisa dibaca oleh React
+    const dataProfil = await respon.json();
+
+    //4. udah beres semua baru ditampilkan
+    setProfil(dataProfil);
+};

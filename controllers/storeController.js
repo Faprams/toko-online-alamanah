@@ -1,5 +1,13 @@
 const bcrypt = require("bcryptjs");
-const { registeredNIS, users, products } = require("../models/storeModel");
+const { 
+    registeredNIS, 
+    findUserByNisOrUsername, 
+    insertUser, 
+    findUserById, 
+    approveUserById, 
+    insertProduct, 
+    getApprovedCatalog 
+} = require("../models/storeModel");
 const jwt = require("jsonwebtoken");
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -27,8 +35,8 @@ const registerSeller = async (req, res) => {
             });
         }
 
-        // Cek duplikasi NIS atau Username
-        const existingUser = users.find(u => u.nis === nis || u.username === username);
+        // Cek duplikasi NIS atau Username di PostgreSQL
+        const existingUser = await findUserByNisOrUsername(nis, username);
         if (existingUser) {
             return res.status(400).json({
                 status: "Failed",
@@ -39,22 +47,13 @@ const registerSeller = async (req, res) => {
         // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const newSeller = {
-            id: users.length + 1,
-            nis,
-            username,
-            password: hashedPassword,
-            storeName,
-            whatsappNumber, 
-            isApproved: false // Status awal menunggu persetujuan dari admin
-        };
-
-        users.push(newSeller);
+        // Simpan ke PostgreSQL via model
+        const newSeller = await insertUser(nis, username, hashedPassword, storeName, whatsappNumber);
 
         return res.status(201).json({
             status: "Success", 
             message: "Registrasi Berhasil. Menunggu Persetujuan dari admin.",
-            data: { id: newSeller.id, storeName: newSeller.storeName, isApproved: newSeller.isApproved }
+            data: { id: newSeller.id, storeName: newSeller.store_name, isApproved: newSeller.is_approved }
         });
 
     } catch (error) {
@@ -64,19 +63,20 @@ const registerSeller = async (req, res) => {
 };
 
 // 2. Admin Menyetujui Akun Penjual
-const approveSeller = (req, res) => {
+const approveSeller = async (req, res) => {
     try {
         const { sellerId } = req.params;
-        const seller = users.find(u => u.id === parseInt(sellerId));
+        const seller = await findUserById(parseInt(sellerId));
 
         if (!seller) {
             return res.status(404).json({ status: "Failed", message: "Penjual tidak ditemukan" });
         }
-        seller.isApproved = true;
+        
+        const updatedSeller = await approveUserById(parseInt(sellerId));
 
         return res.status(200).json({
             status: "Success",
-            message: `Toko '${seller.storeName}' berhasil disetujui (Approved) oleh Admin`
+            message: `Toko '${updatedSeller.store_name}' berhasil disetujui (Approved) oleh Admin`
         });
     } catch (error) {
         return res.status(500).json({ status: "Failed", message: error.message });
@@ -84,12 +84,12 @@ const approveSeller = (req, res) => {
 };
 
 // 3. Penjual Menambah Produk
-const addProduct = (req, res) => {
+const addProduct = async (req, res) => {
     try {
         const { sellerId, name, price, stock, description, imageUrl } = req.body;
 
-        const seller = users.find(u => u.id === parseInt(sellerId));
-        if (!seller || !seller.isApproved) {
+        const seller = await findUserById(parseInt(sellerId));
+        if (!seller || !seller.is_approved) {
             return res.status(403).json({
                 status: "Failed",
                 message: "Akses ditolak. Toko belum disetujui Admin atau tidak valid."
@@ -103,22 +103,27 @@ const addProduct = (req, res) => {
             });
         }
 
-        const newProduct = {
-            id: products.length + 1,
-            sellerId: seller.id,
-            name,
-            price,
-            stock: stock || 0,
-            description: description || "",
+        const newProduct = await insertProduct(
+            seller.id, 
+            name, 
+            price, 
+            stock || 0, 
+            description || "", 
             imageUrl
-        };
-
-        products.push(newProduct);
+        );
 
         return res.status(201).json({
             status: "Success",
             message: "Produk Berhasil ditambahkan ke showcase",
-            data: newProduct
+            data: {
+                id: newProduct.id,
+                sellerId: newProduct.seller_id,
+                name: newProduct.name,
+                price: newProduct.price,
+                stock: newProduct.stock,
+                description: newProduct.description,
+                imageUrl: newProduct.image_url
+            }
         });
 
     } catch (error) {
@@ -127,25 +132,22 @@ const addProduct = (req, res) => {
 };
 
 // 4. PUBLIK: MENAMPILKAN KATALOG PRODUK + TOMBOL WHATSAPP PENJUAL
-const getCatalog = (req, res) => {
+const getCatalog = async (req, res) => {
     try {
-        const approvedSellerIds = users.filter(u => u.isApproved).map(u => u.id);
+        const rows = await getApprovedCatalog();
 
-        const catalog = products
-            .filter(p => approvedSellerIds.includes(p.sellerId))
-            .map(p => {
-                const seller = users.find(u => u.id === p.sellerId);
-                return {
-                    id: p.id,
-                    productName: p.name,
-                    price: p.price,
-                    stock: p.stock,
-                    description: p.description,
-                    imageUrl: p.imageUrl,
-                    storeName: seller ? seller.storeName : "Toko",
-                    whatsappUrl: seller ? `https://wa.me/${seller.whatsappNumber}?text=halo%20saya%20mau%20pesan%20${encodeURIComponent(p.name)}` : "#"
-                };
-            });
+        const catalog = rows.map(p => {
+            return {
+                id: p.product_id,
+                productName: p.product_name,
+                price: p.price,
+                stock: p.stock,
+                description: p.description,
+                imageUrl: p.image_url,
+                storeName: p.store_name ? p.store_name : "Toko",
+                whatsappUrl: p.whatsapp_number ? `https://wa.me/${p.whatsapp_number}?text=halo%20saya%20mau%20pesan%20${encodeURIComponent(p.product_name)}` : "#"
+            };
+        });
 
         return res.status(200).json({
             status: "Success",
@@ -157,58 +159,4 @@ const getCatalog = (req, res) => {
     }
 };
 
-// 5.Fungsi Login untuk Admin atau Penjual
-const login = async (req,res) => {
-    try {
-        const { username, password} = req.body;
-
-        // Validasi input wajib
-        if (!username || !password) {
-            return res.status(400).json({
-                status: "Failed",
-                message: "Username dan password wajib diisi!"
-            });
-        }
-
-        // Cari User berdasarkan username di array users
-        const user = users.find(u => u.username === username);
-        if (!user) {
-            return res.status(401).json({
-                status:"Failed",
-                message:"Username atau password salah!"
-            });
-        }
-
-        // Compare password yang dikirimkan dengan password yang terenkripsi di database
-        const isPasswordValid = await bcrypt.compare(password, user.password);
-        if (!isPasswordValid) {
-            return res.status(401).json({
-                status: "Failed",
-                message: "Username atau password salah!"
-            });
-        }
-
-        // Buat Token JWT yang berisi data ringkas user (Payload)
-        // Token ini berlaku selama 1 hari (1d)
-        const token = jwt.sign(
-            {id: user.id, username: user.username, storeName: user.storeName},
-            JWT_SECRET,
-            { expiresIn: "1d"}
-        );
-
-        return res.status(200).json({
-            status: "Succes",
-            message:" Login Berhasil!",
-            token: token
-        });
-
-} catch (error) {
-    console.log(" Error saat login:", error.message);
-    return res.status(500).json({status: "Failed", message: error.message});
-    }
-};
-
-
-
-module.exports = { registerSeller, approveSeller, addProduct, getCatalog,login};
-
+module.exports = { registerSeller, approveSeller, addProduct, getCatalog };
